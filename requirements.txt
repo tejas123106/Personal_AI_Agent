@@ -1,0 +1,63 @@
+
+# Backend
+fastapi
+uvicorn
+python-dotenv
+python-multipart
+pydantic
+
+# Local LLM
+ollama
+
+# LangChain and LangGraph
+langchain
+langchain-core
+langchain-community
+langchain-ollama
+langgraph
+langgraph-checkpoint-sqlite
+
+# Database
+sqlalchemy
+
+# RAG and Vector Database
+chromadb
+langchain-chroma
+langchain-text-splitters
+
+# Document Processing
+pypdf
+python-docx
+pandas
+openpyxl
+
+# Internet Search
+tavily-python
+beautifulsoup4
+requests
+httpx
+
+# YouTube
+youtube-transcript-api
+
+# Gmail and Google Calendar
+google-api-python-client
+google-auth
+google-auth-oauthlib
+google-auth-httplib2
+
+# Scheduling
+apscheduler
+tzdata
+
+# Testing
+pytest
+pytest-asyncio
+
+
+python-telegram-bot
+
+dateparser
+
+faster-whisper
+edge-tts

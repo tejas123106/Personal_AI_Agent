@@ -1,0 +1,28 @@
+
+from typing import Annotated, TypedDict
+
+from langchain_core.messages import BaseMessage
+
+from langgraph.graph.message import add_messages
+
+
+class AgentState(TypedDict):
+
+    messages: Annotated[
+        list[BaseMessage],
+        add_messages
+    ]
+
+    intent: str
+
+    response: str
+
+    thread_id: str
+
+    sources: list[dict]
+
+    video_id: str
+
+    conversation_summary: str
+
+    summarized_message_count: int
