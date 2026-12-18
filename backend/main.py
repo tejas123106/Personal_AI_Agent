@@ -1,6 +1,10 @@
 
 import secrets
 
+from backend.routes.google_auth import (
+    router as google_auth_router
+)
+
 from fastapi import (
     FastAPI,
     HTTPException,
@@ -29,6 +33,8 @@ app = FastAPI(
     version=config.APP_VERSION,
     description="Multi-Agent Personal AI Assistant"
 )
+
+app.include_router(google_auth_router)
 
 
 # API key authentication

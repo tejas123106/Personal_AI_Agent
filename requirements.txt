@@ -61,3 +61,23 @@ dateparser
 
 faster-whisper
 edge-tts
+
+
+langchain-groq
+groq
+
+psycopg[binary]
+alembic
+cryptography
+
+sentence-transformers
+pgvector
+
+sqlalchemy
+
+supabase
+
+fastembed
+
+tokenizers
+numpy

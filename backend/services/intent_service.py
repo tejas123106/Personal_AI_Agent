@@ -2,12 +2,13 @@
 from typing import Literal
 
 from pydantic import BaseModel
+
 from langchain_core.messages import (
     SystemMessage,
     HumanMessage
 )
-from langchain_ollama import ChatOllama
 
+from backend.services.llm_service import get_llm
 from backend.config import config
 
 
@@ -23,12 +24,15 @@ class IntentResult(BaseModel):
     ]
 
 
-router_llm = ChatOllama(
-    model=config.OLLAMA_MODEL,
-    base_url=config.OLLAMA_BASE_URL,
+# Initialize the configured LLM provider
+
+router_llm = get_llm(
     temperature=0,
-    num_ctx=4096
+    max_tokens=1024
 )
+
+
+# Configure structured output
 
 intent_classifier = router_llm.with_structured_output(
     IntentResult,
@@ -89,6 +93,12 @@ def classify_intent(
 
     try:
 
+        # Do not send stored conversation history
+        # to the cloud intent classifier.
+
+        if config.LLM_PROVIDER.lower() == "groq":
+            history = ""
+
         result = intent_classifier.invoke([
             SystemMessage(
                 content=SYSTEM_PROMPT
@@ -102,6 +112,9 @@ def classify_intent(
                 )
             )
         ])
+
+        if result is None:
+            return None
 
         return result.intent
 

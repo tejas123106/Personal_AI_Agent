@@ -162,5 +162,210 @@ class Config:
         )
     )
 
+    LLM_PROVIDER = os.getenv(
+        "LLM_PROVIDER", "ollama"
+    )
+
+    GROQ_API_KEY = os.getenv(
+        "GROQ_API_KEY", ""
+    )
+
+    GROQ_MODEL = os.getenv(
+        "GROQ_MODEL", "openai/gpt-oss-20b"
+    )
+
+    PUBLIC_MODE = (
+        os.getenv("PUBLIC_MODE", "false").lower()
+        == "true"
+    )
+
+    CLOUD_DATABASE_URL = os.getenv(
+        "CLOUD_DATABASE_URL", ""
+    )
+
+    GOOGLE_CLIENT_ID = os.getenv(
+        "GOOGLE_CLIENT_ID", ""
+    )
+
+    GOOGLE_CLIENT_SECRET = os.getenv(
+        "GOOGLE_CLIENT_SECRET", ""
+    )
+
+    GOOGLE_REDIRECT_URI = os.getenv(
+        "GOOGLE_REDIRECT_URI",
+        "http://localhost:8000/auth/google/callback"
+    )
+
+    TOKEN_ENCRYPTION_KEY = os.getenv(
+        "TOKEN_ENCRYPTION_KEY", ""
+    )
+
+    EMBEDDING_PROVIDER = os.getenv(
+    "EMBEDDING_PROVIDER",
+    "ollama"
+    )
+
+    CLOUD_EMBEDDING_MODEL = os.getenv(
+        "CLOUD_EMBEDDING_MODEL",
+        "sentence-transformers/all-MiniLM-L6-v2"
+    )
+
+    CLOUD_EMBEDDING_DIMENSION = int(
+        os.getenv(
+        "CLOUD_EMBEDDING_DIMENSION",
+        "384"
+        )
+    )
+
+    SUPABASE_URL = os.getenv(
+    "SUPABASE_URL",
+    ""
+    )
+
+    SUPABASE_SERVICE_KEY = os.getenv(
+        "SUPABASE_SERVICE_KEY",
+        ""
+    )
+
+    SUPABASE_STORAGE_BUCKET = os.getenv(
+        "SUPABASE_STORAGE_BUCKET",
+        "documents"
+    )
+
+    MAX_DOCUMENT_SIZE_MB = int(
+        os.getenv(
+            "MAX_DOCUMENT_SIZE_MB",
+            "20"
+        )
+    )
+
+    RAG_PROVIDER = os.getenv(
+        "RAG_PROVIDER", "local"
+    )
+
+    RAG_TOP_K = int(
+        os.getenv("RAG_TOP_K", "5")
+    )
+
+    RAG_MIN_SIMILARITY = float(
+        os.getenv("RAG_MIN_SIMILARITY", "0.25")
+    )
+
+    RAG_MAX_CONTEXT_CHARS = int(
+        os.getenv("RAG_MAX_CONTEXT_CHARS", "12000")
+    )
+
+    RAG_ALLOW_EXTERNAL_LLM = (
+        os.getenv(
+            "RAG_ALLOW_EXTERNAL_LLM", "false"
+        ).lower() == "true"
+    )
+
+    MEMORY_PROVIDER = os.getenv(
+        "MEMORY_PROVIDER", "local"
+    )
+
+    CLOUD_MEMORY_ENABLED = (
+        os.getenv(
+            "CLOUD_MEMORY_ENABLED", "false"
+        ).lower() == "true"
+    )
+
+    MEMORY_HISTORY_LIMIT = int(
+        os.getenv("MEMORY_HISTORY_LIMIT", "10")
+    )
+
+    MEMORY_TOP_K = int(
+        os.getenv("MEMORY_TOP_K", "5")
+    )
+
+    MEMORY_MIN_SIMILARITY = float(
+        os.getenv("MEMORY_MIN_SIMILARITY", "0.35")
+    )
+
+    MEMORY_MAX_ITEMS = int(
+        os.getenv("MEMORY_MAX_ITEMS", "200")
+    )
+
+    MEMORY_ALLOW_EXTERNAL_LLM = (
+        os.getenv(
+            "MEMORY_ALLOW_EXTERNAL_LLM", "false"
+        ).lower() == "true"
+    )
+
+    CLOUD_EMBEDDING_RUNTIME = os.getenv(
+        "CLOUD_EMBEDDING_RUNTIME",
+        "sentence_transformers"
+    )
+
+    FASTEMBED_CACHE_PATH = os.getenv(
+        "FASTEMBED_CACHE_PATH",
+        "./data/embedding_cache"
+    )
+
+    PRIVACY_POLICY_VERSION = os.getenv(
+        "PRIVACY_POLICY_VERSION",
+        "1.0"
+    )
+
+
+    RATE_LIMIT_ENABLED = (
+        os.getenv(
+            "RATE_LIMIT_ENABLED", "true"
+        ).lower() == "true"
+    )
+
+    DAILY_CHAT_LIMIT = int(
+        os.getenv("DAILY_CHAT_LIMIT", "30")
+    )
+
+    DAILY_SEARCH_LIMIT = int(
+        os.getenv("DAILY_SEARCH_LIMIT", "10")
+    )
+
+    DAILY_YOUTUBE_LIMIT = int(
+        os.getenv("DAILY_YOUTUBE_LIMIT", "5")
+    )
+
+    DAILY_RAG_LIMIT = int(
+        os.getenv("DAILY_RAG_LIMIT", "15")
+    )
+
+    DAILY_SUMMARY_LIMIT = int(
+        os.getenv("DAILY_SUMMARY_LIMIT", "2")
+    )
+
+    DAILY_UPLOAD_LIMIT = int(
+        os.getenv("DAILY_UPLOAD_LIMIT", "3")
+    )
+
+    DAILY_GMAIL_LIMIT = int(
+        os.getenv("DAILY_GMAIL_LIMIT", "20")
+    )
+
+    DAILY_CALENDAR_LIMIT = int(
+        os.getenv("DAILY_CALENDAR_LIMIT", "20")
+    )
+
+    MAX_USER_DOCUMENTS = int(
+        os.getenv("MAX_USER_DOCUMENTS", "10")
+    )
+
+    MAX_USER_STORAGE_MB = int(
+        os.getenv("MAX_USER_STORAGE_MB", "50")
+    )
+
+    GLOBAL_DAILY_LLM_LIMIT = int(
+        os.getenv("GLOBAL_DAILY_LLM_LIMIT", "200")
+    )
+
+    MAX_CONCURRENT_AI_REQUESTS = int(
+        os.getenv("MAX_CONCURRENT_AI_REQUESTS", "2")
+    )
+
+    LLM_REQUEST_TIMEOUT = int(
+        os.getenv("LLM_REQUEST_TIMEOUT", "60")
+    )
+
 
 config = Config()

@@ -3,10 +3,12 @@
 .env.*
 !.env.example
 
-# API credentials
+# Credentials
 credentials/
+secrets/
 token.json
 calendar_token.json
+credentials.json
 
 # Virtual environments
 myenv/
@@ -18,7 +20,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
-# Private user data
+# Local databases and user data
 data/
 *.db
 *.sqlite
@@ -31,6 +33,7 @@ data/
 .vscode/
 .idea/
 
-# Operating system files
-.DS_Store
-Thumbs.db
+# Model files
+*.pkl
+*.pt
+*.safetensors
