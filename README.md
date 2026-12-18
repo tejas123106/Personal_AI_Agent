@@ -498,7 +498,7 @@ are in progress.
 Bachelor of Engineering - Artificial Intelligence
 and Machine Learning
 
-GitHub: https://github.com/YOUR_USERNAME
+
 
 ## Disclaimer
 
