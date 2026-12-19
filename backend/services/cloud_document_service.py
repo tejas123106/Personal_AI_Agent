@@ -6,6 +6,10 @@ from sqlalchemy import select
 
 from backend.config import config
 
+from backend.services.document_security_service import (
+    validate_document_security
+)
+
 from backend.services.rate_limit_service import (
     consume_usage
 )
@@ -245,6 +249,11 @@ def process_cloud_document(
     content: bytes
 ):
 
+    safe_filename = validate_document_security(
+        filename,
+        content
+    )
+
     with ai_request_slot(telegram_user_id):
 
         check_document_quota(
@@ -259,6 +268,6 @@ def process_cloud_document(
 
         return _process_cloud_document(
             telegram_user_id,
-            filename,
+            safe_filename,
             content
         )

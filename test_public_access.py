@@ -8,13 +8,13 @@ from backend.services.public_access_service import (
 
 def main():
 
-    original_mode = config.PUBLIC_MODE
+    original_public_mode = config.PUBLIC_MODE
 
     try:
 
         config.PUBLIC_MODE = True
 
-        allowed = [
+        allowed_commands = [
             "/start",
             "/help",
             "/privacy",
@@ -28,35 +28,40 @@ def main():
             "/forget_all",
             "/usage",
             "/reset",
-            "/search"
+            "/search",
+            "/youtube"
         ]
 
-        for command in allowed:
+        for command in allowed_commands:
 
             assert is_public_command_allowed(command), (
-                f"Expected allowed command: {command}"
+                f"Unexpected blocked command: {command}"
             )
 
         print("Allowed public commands: PASSED")
 
-        blocked = [
+        blocked_commands = [
             "/gmail",
             "/calendar",
             "/connect",
-            "/youtube",
             "/multi",
             "/rag",
             "/ragdoc",
+            "/documents",
+            "/document",
+            "/delete_document",
             "/unknown"
         ]
 
-        for command in blocked:
+        for command in blocked_commands:
 
             assert not is_public_command_allowed(command), (
                 f"Unexpected allowed command: {command}"
             )
 
-        print("Unsecured commands blocked: PASSED")
+        print("Blocked public commands: PASSED")
+
+        # Test command normalization.
 
         assert is_public_command_allowed(
             "/chat@PersonalAIBot"
@@ -66,21 +71,30 @@ def main():
             "/search@PersonalAIBot"
         )
 
-        print("Telegram command normalization: PASSED")
+        assert is_public_command_allowed(
+            "/youtube@PersonalAIBot"
+        )
+
+        print("Command normalization: PASSED")
+
+        # Test private mode.
 
         config.PUBLIC_MODE = False
 
         assert is_public_command_allowed("/gmail")
         assert is_public_command_allowed("/calendar")
+        assert is_public_command_allowed("/youtube")
+        assert is_public_command_allowed("/rag")
 
-        print("Private development mode: PASSED")
+        print("Private mode access: PASSED")
 
-        print("\nAll public access tests passed!")
+        print("\nAll public access tests passed.")
 
     finally:
 
-        config.PUBLIC_MODE = original_mode
+        config.PUBLIC_MODE = original_public_mode
 
 
 if __name__ == "__main__":
+
     main()

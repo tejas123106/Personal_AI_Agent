@@ -1,18 +1,11 @@
 
-import secrets
-
-from backend.routes.google_auth import (
-    router as google_auth_router
-)
-
 from fastapi import (
     FastAPI,
     HTTPException,
     UploadFile,
     File,
     Form,
-    Depends,
-    Header
+    Depends
 )
 
 from pydantic import BaseModel, Field
@@ -22,43 +15,33 @@ from starlette.concurrency import run_in_threadpool
 from backend.config import config
 from backend.workflows.graph import agent_graph
 
+from backend.routes.google_auth import (
+    router as google_auth_router
+)
+
+from backend.services.api_security_service import (
+    verify_backend_api_key,
+    restrict_legacy_api
+)
+
 from backend.services.file_service import (
     process_uploaded_file,
     MAX_FILE_SIZE
 )
 
 
+# FastAPI application
+
 app = FastAPI(
     title=config.APP_NAME,
     version=config.APP_VERSION,
-    description="Multi-Agent Personal AI Assistant"
+    description="Multi-Agent Personal AI Assistant",
+    docs_url=None if config.PUBLIC_MODE else "/docs",
+    redoc_url=None if config.PUBLIC_MODE else "/redoc",
+    openapi_url=None if config.PUBLIC_MODE else "/openapi.json"
 )
 
 app.include_router(google_auth_router)
-
-
-# API key authentication
-
-def verify_api_key(
-    x_api_key: str = Header(default="")
-):
-
-    if not config.BACKEND_API_KEY:
-
-        raise HTTPException(
-            status_code=503,
-            detail="Backend API key not configured."
-        )
-
-    if not secrets.compare_digest(
-        x_api_key,
-        config.BACKEND_API_KEY
-    ):
-
-        raise HTTPException(
-            status_code=401,
-            detail="Unauthorized request."
-        )
 
 
 # Chat request model
@@ -91,11 +74,16 @@ def health_check():
 
     return {
         "status": "running",
-        "model": config.OLLAMA_MODEL,
+        "model": (
+            config.GROQ_MODEL
+            if config.LLM_PROVIDER == "groq"
+            else config.OLLAMA_MODEL
+        ),
+        "llm_provider": config.LLM_PROVIDER,
         "framework": "LangGraph",
-        "memory": "SQLite",
-        "vector_database": "ChromaDB",
-        "embedding_model": config.EMBEDDING_MODEL
+        "memory_provider": config.MEMORY_PROVIDER,
+        "rag_provider": config.RAG_PROVIDER,
+        "public_mode": config.PUBLIC_MODE
     }
 
 
@@ -103,7 +91,10 @@ def health_check():
 
 @app.post(
     "/upload",
-    dependencies=[Depends(verify_api_key)]
+    dependencies=[
+        Depends(restrict_legacy_api),
+        Depends(verify_backend_api_key)
+    ]
 )
 async def upload_document(
     file: UploadFile = File(...),
@@ -160,7 +151,10 @@ async def upload_document(
 
 @app.post(
     "/chat",
-    dependencies=[Depends(verify_api_key)]
+    dependencies=[
+        Depends(restrict_legacy_api),
+        Depends(verify_backend_api_key)
+    ]
 )
 def chat(request: ChatRequest):
 
@@ -190,7 +184,11 @@ def chat(request: ChatRequest):
             "answer": result["response"],
             "intent": result["intent"],
             "thread_id": request.thread_id,
-            "model": config.OLLAMA_MODEL,
+            "model": (
+                config.GROQ_MODEL
+                if config.LLM_PROVIDER == "groq"
+                else config.OLLAMA_MODEL
+            ),
             "sources": result.get("sources", [])
         }
 

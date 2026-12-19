@@ -14,6 +14,7 @@ credentials.json
 myenv/
 venv/
 .venv/
+cloud_env/
 
 # Python cache
 __pycache__/
@@ -37,3 +38,5 @@ data/
 *.pkl
 *.pt
 *.safetensors
+
+/s -ExecutionPolicy*

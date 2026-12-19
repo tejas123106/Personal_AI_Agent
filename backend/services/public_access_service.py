@@ -15,7 +15,8 @@ PUBLIC_COMMANDS = frozenset({
     "forget",
     "forget_all",
     "reset",
-    "search"
+    "search",
+    "youtube"
 })
 
 def is_public_command_allowed(command: str):

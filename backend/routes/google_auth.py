@@ -91,6 +91,7 @@ def html_response(
     )
 
 
+
 @router.get("/callback", response_class=HTMLResponse)
 def google_callback(
     code: str = "",
@@ -154,9 +155,6 @@ def google_callback(
 
         print("Google OAuth callback error:")
         print("Error type:", type(error).__name__)
-
-        if isinstance(error, ValueError):
-            print("Error details:", str(error))
 
         return html_response(
             "Authentication Failed",

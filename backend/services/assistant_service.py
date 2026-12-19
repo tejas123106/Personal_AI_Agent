@@ -11,9 +11,21 @@ def get_headers():
     }
 
 
+def require_private_mode():
+
+    if config.PUBLIC_MODE:
+
+        raise PermissionError(
+            "Legacy assistant services are disabled "
+            "in public mode."
+        )
+
+
 # Send user messages to FastAPI
 
 async def ask_assistant(message, thread_id):
+
+    require_private_mode()
 
     async with httpx.AsyncClient(
         timeout=600.0
@@ -33,11 +45,13 @@ async def ask_assistant(message, thread_id):
         return response.json()
 
 
-# Upload documents to the RAG system
+# Upload documents to the local RAG system
 
 async def upload_document(
     filename, content, thread_id
 ):
+
+    require_private_mode()
 
     async with httpx.AsyncClient(
         timeout=600.0

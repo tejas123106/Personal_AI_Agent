@@ -4,26 +4,38 @@ from pathlib import Path
 
 from telegram import Update
 from telegram.constants import ChatAction
-from telegram.ext import ContextTypes
+
 
 from uuid import uuid4
 
-import asyncio
+
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
 from googleapiclient.errors import HttpError
 
 import asyncio
-import logging
+
+
+from backend.services.account_access_service import (
+    is_account_access_allowed
+)
+
+from backend.services.account_deletion_service import (
+    delete_user_account
+)
+
+from backend.services.cloud_youtube_service import (
+    process_cloud_youtube,
+    extract_video_id
+)
 
 from backend.services.cloud_search_service import (
     process_cloud_search
 )
 
-from backend.services.rate_limit_service import (
-    RateLimitExceeded
-)
+
+
 
 from telegram.ext import ApplicationHandlerStop
 
@@ -31,8 +43,9 @@ from backend.services.public_access_service import (
     is_public_command_allowed
 )
 
-from backend.services.privacy_service import (
-    get_user_consent
+from backend.services.assistant_service import (
+    ask_assistant,
+    upload_document
 )
 
 from backend.services.rate_limit_service import (
@@ -119,11 +132,7 @@ from backend.services.user_service import (
     get_user
 )
 
-from backend.services.voice_service import (
-    process_voice_message,
-    create_voice_response,
-    cleanup_audio
-)
+
 
 from telegram.ext import (
     Application,
@@ -561,18 +570,24 @@ async def handle_document(
             "to upload documents."
         )
 
-    except ValueError:
+    except ValueError as exc:
 
-        await status_message.edit_text(
+        logging.getLogger(__name__).exception(
+            "Document validation failed"
+        )
+
+        await update.message.reply_text(
             "The document could not be processed. "
             "Check its format, size and readable text."
+    
         )
 
     except Exception as exc:
 
-        logging.getLogger(__name__).exception(
-            "Document processing failed"
-        )
+        logging.getLogger(__name__).error(
+            "Document processing failed: %s",
+            type(exc).__name__
+)
 
         await update.message.reply_text(
             "Document processing failed. Please try again later."
@@ -704,6 +719,7 @@ async def handle_rag(
             str(exc)
         )
 
+
 async def handle_voice(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE
@@ -712,13 +728,24 @@ async def handle_voice(
     if not is_authorized(update):
         return
 
-    if not config.VOICE_ENABLED:
+    if not update.message:
+        return
+
+    if config.PUBLIC_MODE or not config.VOICE_ENABLED:
 
         await update.message.reply_text(
-            "Voice assistant is disabled."
+            "Voice assistant is currently disabled."
         )
 
         return
+
+    # Lazy imports for local voice functionality
+
+    from backend.services.voice_service import (
+        process_voice_message,
+        create_voice_response,
+        cleanup_audio
+    )
 
     voice = update.message.voice
 
@@ -1378,6 +1405,7 @@ async def handle_calendar(
 
 
 
+
 async def handle_natural_message(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE
@@ -1394,7 +1422,32 @@ async def handle_natural_message(
     if not message:
         return
 
-    # Public mode: use the secured cloud chat service.
+    # Detect YouTube links.
+    first_word = message.split(maxsplit=1)[0]
+
+    is_youtube = False
+
+    try:
+
+        extract_video_id(first_word)
+
+        is_youtube = True
+
+    except ValueError:
+
+        pass
+
+    if is_youtube:
+
+        await handle_youtube(
+            update,
+            context,
+            request_text=message
+        )
+
+        return
+
+    # Secured public chat.
     if config.PUBLIC_MODE:
 
         await handle_cloud_general_message(
@@ -1404,7 +1457,7 @@ async def handle_natural_message(
 
         return
 
-    # Private mode: Google intent detection.
+    # Private Google integration.
     intent = detect_google_intent(message)
 
     if intent == "multiple_google":
@@ -1444,11 +1497,11 @@ async def handle_natural_message(
 
         return
 
-    # Continue with the existing LangGraph workflow.
     await handle_message(
         update,
         context
     )
+
 
 
 
@@ -2372,6 +2425,314 @@ async def handle_usage(update, context):
         )
 
 
+async def handle_youtube(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE,
+    request_text: str | None = None
+):
+
+    if not is_authorized(update):
+        return
+
+    if not update.message:
+        return
+
+    telegram_user_id = update.effective_user.id
+
+    text = (
+        request_text or " ".join(context.args or [])
+    ).strip()
+
+    if not text:
+
+        await update.message.reply_text(
+            "Usage: /youtube <video URL> [question]\n\n"
+            "Send a YouTube link to summarize a video."
+        )
+
+        return
+
+    parts = text.split(maxsplit=1)
+
+    url = parts[0]
+
+    question = (
+        parts[1]
+        if len(parts) > 1
+        else "Summarize this video."
+    )
+
+    try:
+
+        extract_video_id(url)
+
+        await register_telegram_user(update)
+
+        await update.message.chat.send_action(
+            action=ChatAction.TYPING
+        )
+
+        result = await asyncio.to_thread(
+            process_cloud_youtube,
+            telegram_user_id,
+            url,
+            question
+        )
+
+        await send_long_message(
+            update,
+            result
+        )
+
+    except RateLimitExceeded as exc:
+
+        await update.message.reply_text(str(exc))
+
+    except PermissionError:
+
+        await update.message.reply_text(
+            "YouTube analysis requires external AI consent.\n\n"
+            "Read /privacy and use /accept cloud "
+            "to enable cloud processing."
+        )
+
+    except ValueError as exc:
+
+        await update.message.reply_text(str(exc))
+
+    except Exception as exc:
+
+        logging.getLogger(__name__).error(
+            "YouTube analysis failed: %s",
+            type(exc).__name__
+        )
+
+        await update.message.reply_text(
+            "Unable to analyze this video. "
+            "The transcript may be unavailable "
+            "or the service may be temporarily unavailable."
+        )
+
+
+async def handle_help(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE
+):
+
+    if not is_authorized(update):
+        return
+
+    if not update.message:
+        return
+
+    help_text = (
+        "Personal AI Agent - Available Commands\n\n"
+
+        "AI Assistant\n"
+        "/start - Start the assistant\n"
+        "/help - Display available commands\n"
+        "/chat <question> - Ask AI a question\n"
+        "/search <question> - Search the internet\n"
+        "/youtube <URL> - Summarize a YouTube video\n"
+        "/youtube <URL> <question> - Ask about a video\n\n"
+
+        "Memory Management\n"
+        "/remember <information> - Save information\n"
+        "/memories - View saved memories\n"
+        "/forget <ID> - Delete a memory\n"
+        "/forget_all confirm - Delete all memories\n"
+        "/reset confirm - Reset conversation history\n\n"
+
+        "Privacy and Usage\n"
+        "/privacy - View privacy policy\n"
+        "/accept - Accept privacy policy\n"
+        "/accept cloud - Allow external AI processing\n"
+        "/privacy_status - View privacy status\n"
+        "/revoke_ai - Revoke external AI consent\n"
+        "/usage - View daily usage limits\n"
+
+        "/delete_account - View account deletion instructions\n"
+        "/delete_account confirm - Delete stored cloud account data\n"
+    )
+
+    if not config.PUBLIC_MODE:
+
+        help_text += (
+            "\nDocument Management\n"
+            "Upload a document to start document analysis.\n"
+            "/rag <question> - Ask about a document\n"
+            "/documents - View uploaded documents\n"
+            "/document <ID> - View document details\n"
+            "/ragdoc <ID> <question> - Ask about a specific document\n"
+            "/delete_document <ID> confirm - Delete a document\n\n"
+
+            "Google Integration\n"
+            "/connect - Connect your Google account\n"
+            "/gmail <question> - Retrieve emails\n"
+            "/calendar <question> - View calendar events\n"
+            "/disconnect confirm - Disconnect Google account\n"
+        )
+
+    await send_long_message(update, help_text)
+
+
+
+async def handle_delete_account(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE
+):
+
+    if not is_authorized(update):
+        return
+
+    if not update.message:
+        return
+
+    telegram_user_id = update.effective_user.id
+
+    args = context.args or []
+
+    if args != ["confirm"]:
+
+        await update.message.reply_text(
+
+            "Account Deletion Warning\n\n"
+
+            "This will delete your stored cloud data:\n\n"
+
+            "- Conversation history\n"
+            "- Saved memories\n"
+            "- Uploaded documents\n"
+            "- Document embeddings\n"
+            "- Stored Google credentials\n"
+            "- Privacy preferences\n"
+            "- Personal usage records\n\n"
+
+            "Disconnect your Google account first using "
+            "/disconnect confirm if connected.\n\n"
+
+            "To confirm, send:\n"
+            "/delete_account confirm"
+
+        )
+
+        return
+
+    try:
+
+        await update.message.reply_text(
+            "Deleting your stored cloud account data..."
+        )
+
+        result = await asyncio.to_thread(
+            delete_user_account,
+            telegram_user_id
+        )
+
+        if result["status"] == "not_found":
+
+            await update.message.reply_text(
+                "No stored cloud account was found."
+            )
+
+            return
+
+        await update.message.reply_text(
+
+            "Your stored cloud account data "
+            "has been deleted.\n\n"
+
+            "This does not delete your Telegram messages, "
+            "Google account, legacy local data or provider backups."
+
+        )
+
+    except RateLimitExceeded as exc:
+
+        await update.message.reply_text(str(exc))
+
+    except Exception as exc:
+
+        logging.getLogger(__name__).error(
+            "Account deletion failed: %s",
+            type(exc).__name__
+        )
+
+        await update.message.reply_text(
+
+            "Account deletion could not be completed.\n"
+            "Please retry using /delete_account confirm."
+
+        )
+
+
+async def account_access_guard(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE
+):
+
+    if not is_authorized(update):
+        raise ApplicationHandlerStop
+
+    if not update.effective_message:
+        raise ApplicationHandlerStop
+
+    telegram_user_id = update.effective_user.id
+
+    text = (
+        update.effective_message.text or ""
+    ).strip()
+
+    command = ""
+
+    if text.startswith("/"):
+
+        command = (
+            text.split()[0]
+            .split("@")[0]
+            .lower()
+        )
+
+    # Allow privacy information and deletion retries.
+    if command in {
+        "/delete_account",
+        "/privacy",
+        "/disconnect"
+    }:
+        return
+
+    try:
+
+        allowed = await asyncio.to_thread(
+            is_account_access_allowed,
+            telegram_user_id
+        )
+
+    except Exception as exc:
+
+        logging.getLogger(__name__).error(
+            "Account verification failed: %s",
+            type(exc).__name__
+        )
+
+        await update.effective_message.reply_text(
+            "Account verification is temporarily unavailable."
+        )
+
+        raise ApplicationHandlerStop
+
+    if not allowed:
+
+        await update.effective_message.reply_text(
+            "Your account is inactive.\n\n"
+            "To complete account deletion, send:\n"
+            "/delete_account confirm"
+        )
+
+        raise ApplicationHandlerStop
+
+
+
 async def public_access_guard(update, context):
 
     if not is_authorized(update):
@@ -2455,17 +2816,21 @@ async def public_access_guard(update, context):
         raise ApplicationHandlerStop
 # Run Telegram bot
 
-def main():
+def build_application():
 
     if not config.TELEGRAM_BOT_TOKEN:
         raise ValueError(
             "Telegram bot token is missing."
         )
 
-    if not config.TELEGRAM_ALLOWED_USER_ID.isdigit():
-        raise ValueError(
-            "Valid Telegram user ID is required."
-        )
+    if not config.PUBLIC_MODE:
+
+        if not str(config.TELEGRAM_ALLOWED_USER_ID).isdigit():
+
+            raise ValueError(
+                "Valid Telegram user ID is required "
+                "in private mode."
+            )
 
     application = (
         Application.builder()
@@ -2484,8 +2849,8 @@ def main():
     )
 
     application.add_handler(
-        CommandHandler("help", help_command)
-    )
+        CommandHandler("help", handle_help)
+)
 
     # AI agent commands
 
@@ -2497,9 +2862,7 @@ def main():
         CommandHandler("rag",  handle_rag)
     )
 
-    application.add_handler(
-        CommandHandler("youtube", handle_message)
-    )
+    
 
     application.add_handler(
         CommandHandler("gmail", handle_gmail)
@@ -2576,6 +2939,14 @@ def main():
         CommandHandler("revoke_ai", handle_revoke_ai)
     )
 
+    application.add_handler(
+        CommandHandler("youtube", handle_youtube)
+    )
+
+    application.add_handler(
+        CommandHandler("usage", handle_usage)
+    )
+
     # Document handler
 
     application.add_handler(
@@ -2585,9 +2956,7 @@ def main():
         )
     )
 
-    application.add_handler(
-        CommandHandler("usage", handle_usage)
-)
+    
 
     # Voice handler
 
@@ -2596,6 +2965,14 @@ def main():
             filters.VOICE,
             handle_voice
         )
+    )
+
+    application.add_handler(
+        MessageHandler(
+            filters.ALL,
+        account_access_guard
+        ),
+        group=-110
     )
 
     # General text handler
@@ -2628,6 +3005,7 @@ def main():
         )
     )
 
+
     application.add_handler(
         CommandHandler(
         "delete_document",
@@ -2636,13 +3014,29 @@ def main():
     )
 
     application.add_handler(
+        CommandHandler(
+        "delete_account",
+        handle_delete_account
+        )
+    )
+
+    
+
+    
+    application.add_handler(
         MessageHandler(
-        filters.ALL,
-        public_access_guard
-    ),
-    group=-100
-)
-    # Start Telegram bot
+            filters.ALL,
+            public_access_guard
+        ),
+        group=-100
+    )
+
+    return application
+
+
+def main():
+
+    application = build_application()
 
     print("Personal AI Telegram Bot is running...")
 
@@ -2654,3 +3048,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+    
