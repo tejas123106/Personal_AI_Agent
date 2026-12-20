@@ -65,6 +65,13 @@ class User(CloudBase):
         default=True
     )
 
+    google_auth_generation = Column(
+        BigInteger,
+        nullable=False,
+        default=0,
+        server_default="0"
+    )
+
     created_at = Column(
         DateTime(timezone=True),
         server_default=func.now()
@@ -138,6 +145,13 @@ class OAuthSession(CloudBase):
         index=True
     )
 
+    google_auth_generation = Column(
+        BigInteger,
+        nullable=False,
+        default=0,
+        server_default="0"
+    )
+
     state_hash = Column(
         String(64),
         unique=True,
@@ -178,6 +192,12 @@ class PendingGoogleConnection(CloudBase):
         nullable=False
     )
 
+    google_auth_generation = Column(
+        BigInteger,
+        nullable=False,
+        default=0,
+        server_default="0"
+    )
     google_email = Column(
         String(255),
         nullable=False

@@ -1,5 +1,6 @@
 
 from html import escape
+from backend.config import config
 
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse
@@ -99,6 +100,16 @@ def google_callback(
     error: str = ""
 ):
 
+    # Public Google access restriction
+    if config.PUBLIC_MODE and not config.PUBLIC_GOOGLE_ENABLED:
+
+        return html_response(
+            "Google Integration Unavailable",
+            "Google account connection is currently "
+            "unavailable in public mode.",
+            403
+        )
+
     if not state:
 
         return html_response(
@@ -136,9 +147,10 @@ def google_callback(
             telegram_user_id=session["telegram_user_id"],
             google_email=result["google_email"],
             google_subject=result["google_subject"],
-            tokens=result["tokens"]
+            tokens=result["tokens"],
+            expected_user_id=session["user_id"],
+            google_auth_generation=session["google_auth_generation"]
         )
-
         return html_response(
             "Google Authorization Successful",
             (

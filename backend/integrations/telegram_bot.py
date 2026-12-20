@@ -930,6 +930,19 @@ async def connect_google(
     if not is_authorized(update):
         return
 
+    if not update.message:
+        return
+
+    # Public Google access restriction
+    if config.PUBLIC_MODE and not config.PUBLIC_GOOGLE_ENABLED:
+
+        await update.message.reply_text(
+            "Google account connection is currently "
+            "unavailable in public mode."
+        )
+
+        return
+
     try:
 
         user = await register_telegram_user(update)
@@ -996,6 +1009,19 @@ async def confirm_google(
     if not is_authorized(update):
         return
 
+    if not update.message:
+        return
+
+    # Public Google access restriction
+    if config.PUBLIC_MODE and not config.PUBLIC_GOOGLE_ENABLED:
+
+        await update.message.reply_text(
+            "Google account connection is currently "
+            "unavailable in public mode."
+        )
+
+        return
+
     if len(context.args) != 1:
 
         await update.message.reply_text(
@@ -1040,13 +1066,25 @@ async def confirm_google(
             "Unable to confirm your Google connection."
         )
 
-
 async def google_status(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE
 ):
 
     if not is_authorized(update):
+        return
+
+    if not update.message:
+        return
+
+    # Public Google access restriction
+    if config.PUBLIC_MODE and not config.PUBLIC_GOOGLE_ENABLED:
+
+        await update.message.reply_text(
+            "Google account connection is currently "
+            "unavailable in public mode."
+        )
+
         return
 
     try:
@@ -1084,7 +1122,6 @@ async def google_status(
         await update.message.reply_text(
             "Unable to retrieve Google account status."
         )
-
 
 async def disconnect_google(
     update: Update,
@@ -1253,6 +1290,15 @@ async def handle_gmail(
     if not update.message:
         return
 
+    if config.PUBLIC_MODE and not config.PUBLIC_GOOGLE_ENABLED:
+
+        await update.message.reply_text(
+            "Gmail integration is currently "
+            "unavailable in public mode."
+        )
+
+        return
+
     telegram_user_id = update.effective_user.id
 
     try:
@@ -1342,6 +1388,15 @@ async def handle_calendar(
         return
 
     if not update.message:
+        return
+
+    if config.PUBLIC_MODE and not config.PUBLIC_GOOGLE_ENABLED:
+
+        await update.message.reply_text(
+            "Google Calendar integration is currently "
+            "unavailable in public mode."
+        )
+
         return
 
     telegram_user_id = update.effective_user.id
@@ -1466,17 +1521,22 @@ async def handle_natural_message(
         return
 
     # Secured public chat.
-    if config.PUBLIC_MODE:
-
-        await handle_cloud_general_message(
-            update,
-            context
-        )
-
-        return
-
-    # Private Google integration.
+        # Detect Google-related requests.
     intent = detect_google_intent(message)
+
+    # Prevent unauthorized public Google access.
+    if config.PUBLIC_MODE and not config.PUBLIC_GOOGLE_ENABLED:
+
+        if intent in {"gmail", "calendar", "multiple_google"}:
+
+            await update.message.reply_text(
+                "Google integration is currently "
+                "unavailable in public mode."
+            )
+
+            return
+
+    # Google integration routing.
 
     if intent == "multiple_google":
 
@@ -1511,6 +1571,18 @@ async def handle_natural_message(
             update,
             context,
             request_text=normalized_request
+        )
+
+        return
+
+    if (
+        config.PUBLIC_MODE
+        or config.LLM_PROVIDER == "groq"
+    ):
+
+        await handle_cloud_general_message(
+            update,
+            context
         )
 
         return
@@ -2766,11 +2838,12 @@ async def public_access_guard(update, context):
 
     text = (message.text or "").strip()
 
-    # Temporarily block attachments and voice messages.
-    if not text:
+    # Allow text and supported document uploads
+    if not text and message.document is None:
 
         await message.reply_text(
-            "This feature is currently unavailable "
+            "Only text messages and supported "
+            "document uploads are currently available "
             "in public mode."
         )
 
@@ -2793,7 +2866,7 @@ async def public_access_guard(update, context):
 
             raise ApplicationHandlerStop
 
-    # Privacy and deletion commands remain accessible.
+    # Privacy and deletion commands remain accessible
     unrestricted_commands = {
         "start",
         "help",
@@ -2803,7 +2876,10 @@ async def public_access_guard(update, context):
         "revoke_ai",
         "forget",
         "forget_all",
-        "reset"
+        "reset",
+        "delete_account",
+        "disconnect",
+        "delete_document"
     }
 
     if command in unrestricted_commands:
@@ -2832,7 +2908,6 @@ async def public_access_guard(update, context):
         )
 
         raise ApplicationHandlerStop
-# Run Telegram bot
 
 def build_application():
 

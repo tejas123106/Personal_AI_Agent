@@ -36,6 +36,9 @@ def disconnect_google_account(telegram_user_id: int):
         if user is None:
             raise ValueError("User not found.")
 
+        # Invalidate all previous OAuth authorizations
+        user.google_auth_generation += 1
+
         account = db.execute(
             select(GoogleAccount).where(
                 GoogleAccount.user_id == user.id

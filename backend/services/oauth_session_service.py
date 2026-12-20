@@ -13,7 +13,9 @@ from backend.database.cloud_connection import (
 
 from backend.database.cloud_models import (
     User,
-    OAuthSession
+    OAuthSession,
+    PendingGoogleConnection
+
 )
 
 from backend.services.encryption_service import (
@@ -71,15 +73,28 @@ def create_oauth_session(telegram_user_id: int):
         if user is None:
             raise ValueError("Active user not found.")
 
-        # Remove previous login sessions for this user
+        # Increment authorization generation
+        user.google_auth_generation += 1
+
+        generation = user.google_auth_generation
+
+        # Remove previous OAuth sessions
         db.execute(
             delete(OAuthSession).where(
                 OAuthSession.user_id == user.id
             )
         )
 
+        # Invalidate previous pending connections
+        db.execute(
+            delete(PendingGoogleConnection).where(
+                PendingGoogleConnection.user_id == user.id
+            )
+        )
+
         session = OAuthSession(
             user_id=user.id,
+            google_auth_generation=generation,
             state_hash=hash_state(state),
             encrypted_verifier=encrypt_text(
                 code_verifier
@@ -105,8 +120,6 @@ def consume_oauth_session(state: str):
 
     with CloudSessionLocal.begin() as db:
 
-        # Atomically remove the session so it
-        # cannot be consumed more than once.
         session = db.execute(
             delete(OAuthSession)
             .where(
@@ -115,7 +128,8 @@ def consume_oauth_session(state: str):
             .returning(
                 OAuthSession.user_id,
                 OAuthSession.encrypted_verifier,
-                OAuthSession.expires_at
+                OAuthSession.expires_at,
+                OAuthSession.google_auth_generation
             )
         ).one_or_none()
 
@@ -135,6 +149,17 @@ def consume_oauth_session(state: str):
         if user is None or not user.is_active:
             return None
 
+        # Reject outdated authorization sessions
+        if (
+            user.google_auth_generation
+            != session.google_auth_generation
+        ):
+            return None
+
+        # Reject legacy sessions
+        if session.google_auth_generation <= 0:
+            return None
+
         code_verifier = decrypt_text(
             session.encrypted_verifier
         )
@@ -142,7 +167,10 @@ def consume_oauth_session(state: str):
         return {
             "telegram_user_id": user.telegram_user_id,
             "user_id": user.id,
-            "code_verifier": code_verifier
+            "code_verifier": code_verifier,
+            "google_auth_generation": (
+                session.google_auth_generation
+            )
         }
 
 
@@ -173,10 +201,21 @@ def cancel_oauth_sessions(telegram_user_id: int):
         if user is None:
             return False
 
-        result = db.execute(
+        # Invalidate previous and in-progress authorizations
+        user.google_auth_generation += 1
+
+        # Remove existing OAuth sessions
+        db.execute(
             delete(OAuthSession).where(
                 OAuthSession.user_id == user.id
             )
         )
 
-        return result.rowcount > 0
+        # Remove pending Google connections
+        db.execute(
+            delete(PendingGoogleConnection).where(
+                PendingGoogleConnection.user_id == user.id
+            )
+        )
+
+        return True

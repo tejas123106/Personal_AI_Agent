@@ -199,45 +199,62 @@ def get_valid_google_tokens(telegram_user_id: int):
 
         account_id = account.id
 
-        old_encrypted_tokens = (
-            account.encrypted_tokens
-        )
+        user_id = account.user_id
+
+        old_encrypted_tokens = account.encrypted_tokens
 
     tokens = decrypt_tokens(
         old_encrypted_tokens
     )
 
-    if is_token_valid(tokens):
+    refresh_required = not is_token_valid(tokens)
 
-        return tokens
+    if refresh_required:
 
-    refreshed_tokens = refresh_google_tokens(
-        tokens
-    )
+        tokens = refresh_google_tokens(tokens)
 
-    encrypted_tokens = encrypt_tokens(
-        refreshed_tokens
-    )
+        encrypted_tokens = encrypt_tokens(tokens)
 
     with CloudSessionLocal.begin() as db:
 
-        result = db.execute(
-            update(GoogleAccount)
-            .where(
-                GoogleAccount.id == account_id,
-                GoogleAccount.encrypted_tokens
-                == old_encrypted_tokens
-            )
-            .values(
-                encrypted_tokens=encrypted_tokens
-            )
-        )
+        # Revalidate and lock the original user
+        user = db.execute(
+            select(User).where(
+                User.id == user_id,
+                User.telegram_user_id == telegram_user_id,
+                User.is_active.is_(True)
+            ).with_for_update()
+        ).scalar_one_or_none()
 
-        if result.rowcount != 1:
+        if user is None:
+
+            raise GoogleReconnectRequired(
+                "Google connection is no longer available."
+            )
+
+        # Verify that the account has not changed
+        account = db.execute(
+            select(GoogleAccount).where(
+                GoogleAccount.id == account_id,
+                GoogleAccount.user_id == user_id
+            ).with_for_update()
+        ).scalar_one_or_none()
+
+        if account is None:
+
+            raise GoogleReconnectRequired(
+                "Google account is no longer connected."
+            )
+
+        if account.encrypted_tokens != old_encrypted_tokens:
 
             raise RuntimeError(
                 "Google connection changed. "
                 "Please retry your request."
             )
 
-    return refreshed_tokens
+        if refresh_required:
+
+            account.encrypted_tokens = encrypted_tokens
+
+    return tokens

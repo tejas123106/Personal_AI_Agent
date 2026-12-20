@@ -1,5 +1,6 @@
 
 from sqlalchemy import select, delete
+import uuid
 
 from backend.services.user_service import register_user
 
@@ -21,8 +22,8 @@ from backend.database.cloud_models import (
 )
 
 
-TEST_USER_A = -999999901
-TEST_USER_B = -999999902
+TEST_USER_A = -(uuid.uuid4().int % 10**15 + 1)
+TEST_USER_B = -(uuid.uuid4().int % 10**15 + 1)
 
 
 def test_google_account():

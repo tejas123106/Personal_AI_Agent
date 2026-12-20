@@ -15,6 +15,7 @@ from backend.services.oauth_session_service import (
 )
 
 
+
 GOOGLE_AUTH_URL = (
     "https://accounts.google.com/o/oauth2/v2/auth"
 )
@@ -32,6 +33,13 @@ GOOGLE_SCOPES = [
 
 
 def validate_google_config():
+
+    # Public Google access restriction
+    if config.PUBLIC_MODE and not config.PUBLIC_GOOGLE_ENABLED:
+
+        raise PermissionError(
+            "Google integration is disabled in public mode."
+        )
 
     required_config = {
         "GOOGLE_CLIENT_ID": config.GOOGLE_CLIENT_ID,

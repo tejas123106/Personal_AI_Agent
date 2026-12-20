@@ -401,4 +401,8 @@ class Config:
         os.getenv("TELEGRAM_PENDING_RETENTION_HOURS", "24")
     )
 
+    PUBLIC_GOOGLE_ENABLED = (
+        os.getenv("PUBLIC_GOOGLE_ENABLED", "false").lower()
+        == "true"
+    )
 config = Config()
