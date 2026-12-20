@@ -463,6 +463,7 @@ async def handle_message(
 # Handle document uploads
 
 
+
 async def handle_document(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE
@@ -521,9 +522,13 @@ async def handle_document(
         "Processing your document. Please wait..."
     )
 
+    stage = "User registration"
+
     try:
 
         await register_telegram_user(update)
+
+        stage = "Telegram file download"
 
         telegram_file = await document.get_file()
 
@@ -531,7 +536,12 @@ async def handle_document(
             await telegram_file.download_as_bytearray()
         )
 
+        if len(content) > max_size:
+            raise ValueError("File size limit exceeded")
+
         if config.RAG_PROVIDER == "cloud":
+
+            stage = "Cloud document processing"
 
             result = await asyncio.to_thread(
                 process_cloud_document,
@@ -544,6 +554,8 @@ async def handle_document(
 
         else:
 
+            stage = "Local document processing"
+
             result = await upload_document(
                 filename,
                 content,
@@ -551,6 +563,8 @@ async def handle_document(
             )
 
             total_chunks = result.get("chunks", 0)
+
+        stage = "Telegram response"
 
         await status_message.edit_text(
             "Document uploaded successfully!\n\n"
@@ -563,6 +577,12 @@ async def handle_document(
             "/rag Explain the main concepts."
         )
 
+    except RateLimitExceeded as exc:
+
+        await status_message.edit_text(
+            str(exc)
+        )
+
     except PermissionError:
 
         await status_message.edit_text(
@@ -572,32 +592,30 @@ async def handle_document(
 
     except ValueError as exc:
 
-        logging.getLogger(__name__).exception(
-            "Document validation failed"
+        logging.getLogger(__name__).error(
+            "Document validation failed at %s: %s",
+            stage,
+            type(exc).__name__
         )
 
-        await update.message.reply_text(
+        await status_message.edit_text(
             "The document could not be processed. "
             "Check its format, size and readable text."
-    
         )
 
     except Exception as exc:
 
         logging.getLogger(__name__).error(
-            "Document processing failed: %s",
+            "Document processing failed at %s: %s",
+            stage,
             type(exc).__name__
-)
-
-        await update.message.reply_text(
-            "Document processing failed. Please try again later."
         )
 
-    except RateLimitExceeded as exc:
-
-        await update.message.reply_text(
-            str(exc)
+        await status_message.edit_text(
+            "Document processing failed. "
+            "Please try again later."
         )
+
 
 
 async def handle_rag(
@@ -2835,6 +2853,8 @@ def build_application():
     application = (
         Application.builder()
         .token(config.TELEGRAM_BOT_TOKEN)
+        .update_queue(asyncio.Queue(maxsize=100))
+        .concurrent_updates(False)
         .build()
     )
 

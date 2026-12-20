@@ -367,5 +367,38 @@ class Config:
         os.getenv("LLM_REQUEST_TIMEOUT", "60")
     )
 
+    # Telegram Deployment Configuration
+    TELEGRAM_MODE = os.getenv(
+        "TELEGRAM_MODE", "polling"
+    ).strip().lower()
+
+    TELEGRAM_WEBHOOK_URL = os.getenv(
+        "TELEGRAM_WEBHOOK_URL", ""
+    ).strip()
+
+    TELEGRAM_WEBHOOK_SECRET = os.getenv(
+        "TELEGRAM_WEBHOOK_SECRET", ""
+    ).strip()
+
+    # Telegram Update Processing
+    TELEGRAM_MAX_RETRIES = int(
+        os.getenv("TELEGRAM_MAX_RETRIES", "3")
+    )
+
+    TELEGRAM_RETRY_DELAY_SECONDS = int(
+        os.getenv("TELEGRAM_RETRY_DELAY_SECONDS", "30")
+    )
+
+    TELEGRAM_PROCESSING_TIMEOUT_SECONDS = int(
+        os.getenv("TELEGRAM_PROCESSING_TIMEOUT_SECONDS", "600")
+    )
+
+    TELEGRAM_UPDATE_RETENTION_DAYS = int(
+        os.getenv("TELEGRAM_UPDATE_RETENTION_DAYS", "7")
+    )
+
+    TELEGRAM_PENDING_RETENTION_HOURS = int(
+        os.getenv("TELEGRAM_PENDING_RETENTION_HOURS", "24")
+    )
 
 config = Config()

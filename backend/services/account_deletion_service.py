@@ -1,6 +1,10 @@
 
 from sqlalchemy import select, delete
 
+from backend.services.telegram_update_service import (
+    clear_user_telegram_updates
+)
+
 from backend.database.cloud_connection import (
     CloudSessionLocal
 )
@@ -38,6 +42,10 @@ def delete_user_account(telegram_user_id: int):
 
             if user is None:
 
+                clear_user_telegram_updates(
+                    telegram_user_id
+                )
+
                 return {
                     "status": "not_found",
                     "deleted_documents": 0
@@ -56,7 +64,13 @@ def delete_user_account(telegram_user_id: int):
 
             ).scalars().all()
 
-        # Step 2: Remove stored document files.
+        # Step 2: Clear stored Telegram message payloads.
+
+        clear_user_telegram_updates(
+            telegram_user_id
+        )
+
+        # Step 3: Remove stored document files.
 
         deleted_documents = 0
 
@@ -69,7 +83,7 @@ def delete_user_account(telegram_user_id: int):
 
             deleted_documents += 1
 
-        # Step 3: Delete the account and related
+        # Step 4: Delete the account and related
         # database records using FK cascades.
 
         with CloudSessionLocal.begin() as db:
