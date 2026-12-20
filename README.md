@@ -14,6 +14,29 @@ personal productivity, and conversational tasks through Telegram.
 ![Tests](https://img.shields.io/badge/Tests-34%20Passed-brightgreen)
 ![Status](https://img.shields.io/badge/Status-In%20Development-yellow)
 
+
+## 🚀 Live Demo
+
+Personal AI Assistant is a cloud-deployed, multi-agent AI chatbot accessible through Telegram.
+
+[![Try Live Chatbot](https://img.shields.io/badge/Telegram-Try_Live_Chatbot-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/PersonalAIassistant_NK_bot)
+
+### Live Links
+
+- 🤖 [Telegram AI Assistant](https://t.me/PersonalAIassistant_NK_bot)
+- 🌐 [Live Backend](https://personal-ai-agent-8mpw.onrender.com)
+- 🟢 [Backend Health Status](https://personal-ai-agent-8mpw.onrender.com/health)
+
+### How to Use
+
+1. Open the Telegram chatbot.
+2. Click Start.
+3. Review the privacy policy and provide consent.
+4. Start interacting with the AI assistant.
+
+**Note:** Gmail, Google Calendar and voice integration are currently unavailable for public users.
+
+
 ## Overview
 
 Personal AI Agent is a multi-agent AI system that combines
