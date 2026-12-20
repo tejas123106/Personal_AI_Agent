@@ -71,16 +71,7 @@ async def lifespan(app: FastAPI):
                 )
 
                 print("Telegram bot running in polling mode")
-                worker_task = asyncio.create_task(
-                    run_telegram_worker(
-                        telegram_app,
-                        stop_event
-                    )
-                )
-
-                app.state.telegram_worker = worker_task
-
-                print("Telegram background worker started")
+                
 
             else:
 
@@ -98,6 +89,17 @@ async def lifespan(app: FastAPI):
                     )
 
                 print("Telegram bot running in webhook mode")
+
+                worker_task = asyncio.create_task(
+                    run_telegram_worker(
+                        telegram_app,
+                        stop_event
+                    )
+                )
+
+                app.state.telegram_worker = worker_task
+
+                print("Telegram background worker started")
 
             yield
 
