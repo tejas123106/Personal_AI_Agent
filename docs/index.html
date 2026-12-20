@@ -1,0 +1,342 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Personal AI Assistant - A multi-agent AI assistant for research, documents, conversations and intelligent memory.">
+    <title>Personal AI Assistant</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+            line-height: 1.7;
+        }
+
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            padding: 22px 8%;
+            border-bottom: 1px solid #334155;
+        }
+
+        nav a {
+            color: #cbd5e1;
+            text-decoration: none;
+            margin-left: 15px;
+        }
+
+        .logo {
+            font-size: 23px;
+            font-weight: bold;
+            color: #38bdf8;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 100px 20px;
+            background: radial-gradient(
+                ellipse at top, #1e3a5f, #0f172a 70%
+            );
+        }
+
+        .hero h1 {
+            font-size: clamp(36px, 6vw, 58px);
+            margin-bottom: 20px;
+        }
+
+        .hero p {
+            max-width: 750px;
+            margin: auto;
+            color: #94a3b8;
+            font-size: 19px;
+        }
+
+        .buttons {
+            margin-top: 30px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 13px 26px;
+            margin: 8px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .primary {
+            background: #38bdf8;
+            color: #0f172a;
+        }
+
+        .secondary {
+            border: 1px solid #64748b;
+            color: white;
+        }
+
+        section {
+            padding: 55px 8%;
+        }
+
+        h2 {
+            text-align: center;
+            font-size: 32px;
+            margin-bottom: 35px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(240px, 1fr));
+            gap: 22px;
+        }
+
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            padding: 25px;
+            border-radius: 14px;
+        }
+
+        .card h3 {
+            color: #38bdf8;
+            margin-bottom: 12px;
+        }
+
+        .card p {
+            color: #cbd5e1;
+        }
+
+        .stack {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .stack span {
+            background: #1e293b;
+            border: 1px solid #334155;
+            padding: 10px 20px;
+            border-radius: 25px;
+        }
+
+        .notice {
+            text-align: center;
+            color: #94a3b8;
+            max-width: 800px;
+            margin: auto;
+        }
+
+        footer {
+            text-align: center;
+            padding: 35px 20px;
+            border-top: 1px solid #334155;
+            color: #94a3b8;
+        }
+
+        footer a {
+            color: #38bdf8;
+            text-decoration: none;
+            margin: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<nav>
+    <div class="logo">Personal AI Assistant</div>
+
+    <div>
+        <a href="#features">Features</a>
+        <a href="#technology">Technology</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="terms.html">Terms</a>
+    </div>
+</nav>
+
+<header class="hero">
+
+    <h1>Your Intelligent AI Assistant</h1>
+
+    <p>
+        A cloud-deployed, multi-agent AI assistant that
+        brings intelligent conversations, internet research,
+        document analysis and personalized memory directly
+        to Telegram.
+    </p>
+
+    <div class="buttons">
+
+        <a class="btn primary"
+           href="https://t.me/PersonalAIassistant_NK_bot">
+            Launch AI Assistant
+        </a>
+
+        <a class="btn secondary"
+           href="https://github.com/tejas123106/Personal_AI_Agent">
+            View GitHub
+        </a>
+
+    </div>
+
+</header>
+
+<section id="features">
+
+    <h2>Powerful AI Features</h2>
+
+    <div class="grid">
+
+        <div class="card">
+            <h3>🤖 AI Conversations</h3>
+            <p>
+                Ask questions and receive intelligent,
+                context-aware responses.
+            </p>
+        </div>
+
+        <div class="card">
+            <h3>🌐 Internet Search</h3>
+            <p>
+                Discover recent information through
+                internet search and AI-powered research.
+            </p>
+        </div>
+
+        <div class="card">
+            <h3>📄 Document Intelligence</h3>
+            <p>
+                Upload PDF, Word, Excel, CSV and text
+                documents for RAG-based question answering.
+            </p>
+        </div>
+
+        <div class="card">
+            <h3>▶️ YouTube Analysis</h3>
+            <p>
+                Summarize supported YouTube videos and
+                ask questions using available transcripts.
+            </p>
+        </div>
+
+        <div class="card">
+            <h3>🧠 Intelligent Memory</h3>
+            <p>
+                Save useful information and personalize
+                future conversations.
+            </p>
+        </div>
+
+        <div class="card">
+            <h3>📧 Gmail Integration</h3>
+            <p>
+                Read and search emails using secure
+                Google OAuth authorization.
+                Currently under development for public access.
+            </p>
+        </div>
+
+        <div class="card">
+            <h3>📅 Google Calendar</h3>
+            <p>
+                Access schedules and upcoming events.
+                Currently under development for public access.
+            </p>
+        </div>
+
+        <div class="card">
+            <h3>🔒 Privacy Controls</h3>
+            <p>
+                Manage consent, stored memories,
+                uploaded documents and account deletion.
+            </p>
+        </div>
+
+    </div>
+
+</section>
+
+<section id="technology">
+
+    <h2>Technology Stack</h2>
+
+    <div class="stack">
+        <span>Python</span>
+        <span>FastAPI</span>
+        <span>LangGraph</span>
+        <span>LangChain</span>
+        <span>Groq</span>
+        <span>Ollama</span>
+        <span>Supabase</span>
+        <span>PostgreSQL</span>
+        <span>pgvector</span>
+        <span>FastEmbed</span>
+        <span>Tavily</span>
+        <span>Telegram Bot API</span>
+        <span>Google OAuth 2.0</span>
+        <span>Render</span>
+        <span>GitHub</span>
+    </div>
+
+</section>
+
+<section>
+
+    <h2>Start Using Your AI Assistant</h2>
+
+    <div class="notice">
+
+        <p>
+            Open the Telegram chatbot, click Start,
+            review the privacy notice and provide consent
+            before using AI-powered features.
+        </p>
+
+        <a class="btn primary"
+           href="https://t.me/PersonalAIassistant_NK_bot">
+            Get Started on Telegram
+        </a>
+
+        <p>
+            Public Gmail, Google Calendar and voice
+            features are currently unavailable.
+            Usage limits and service availability may apply.
+        </p>
+
+    </div>
+
+</section>
+
+<footer>
+
+    <p>© 2026 Personal AI Assistant</p>
+
+    <p>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms of Service</a>
+        <a href="https://github.com/tejas123106/Personal_AI_Agent">
+            GitHub
+        </a>
+        <a href="https://t.me/PersonalAIassistant_NK_bot">
+            Telegram
+        </a>
+    </p>
+
+</footer>
+
+</body>
+</html>
